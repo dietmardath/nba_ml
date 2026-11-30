@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#12141f" />
+  <title>NBA Value Picks</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-row">
+      <h1 class="brand">NBA<span>VALUE</span></h1>
+      <div class="quota" id="quota" title="Odds API requests remaining this month"></div>
+    </div>
+    <div class="datebar">
+      <button id="prev-day" class="daynav" aria-label="Previous day">&#8249;</button>
+      <button id="date-label" class="datelabel" aria-label="Jump to today"></button>
+      <button id="next-day" class="daynav" aria-label="Next day">&#8250;</button>
+      <select id="team-filter" class="teamfilter" aria-label="Filter by team">
+        <option value="">All teams</option>
+      </select>
+    </div>
+  </header>
+
+  <main id="view" class="view" aria-live="polite"></main>
+
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab active" data-tab="games">Games</button>
+    <button class="tab" data-tab="value">Value Bets</button>
+    <button class="tab" data-tab="track">Track<span class="tabbadge" id="open-bets-badge" hidden></span></button>
+  </nav>
+
+  <template id="game-row-tpl">
+    <article class="gamerow">
+      <div class="gamerow-head">
+        <div class="matchup">
+          <span class="team away"></span>
+          <span class="at">@</span>
+          <span class="team home"></span>
+        </div>
+        <div class="meta">
+          <span class="status"></span>
+          <span class="score"></span>
+        </div>
+      </div>
+      <div class="sides"></div>
+      <div class="gamerow-foot">
+        <span class="hint"></span>
+        <button class="logbtn" hidden>Log bet</button>
+      </div>
+    </article>
+  </template>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
