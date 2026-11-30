@@ -5,23 +5,14 @@ import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-import joblib
 import pandas as pd
 from nba_api.stats.endpoints import scoreboardv3
 
-from elo_backtest import (
-    EloState,
-    INITIAL_RATING,
-    home_win_probability,
-    update_elo_state,
-)
+from elo_backtest import INITIAL_RATING, home_win_probability, simulate
 from fetch_nba_games import OUTPUT_PATH, update_dataset
-from train_winner_model import FEATURE_COLUMNS
-
 
 ROOT = Path(__file__).resolve().parent
-DEFAULT_MODEL = ROOT / "models" / "nba_winner_model.joblib"
-DEFAULT_STATE = ROOT / "models" / "elo_state.joblib"
+CONFIDENCE_THRESHOLD = 0.67
 
 
 def default_game_date() -> date:
@@ -32,19 +23,6 @@ def default_game_date() -> date:
     except Exception:
         nba_today = date.today()
     return nba_today + timedelta(days=1)
-
-
-def build_team_form(state: EloState) -> pd.DataFrame:
-    rows = {
-        team: {
-            "win_rate": sum(win for win, _ in history) / len(history),
-            "margin": sum(margin for _, margin in history) / len(history),
-            "games": len(history),
-        }
-        for team, history in state.recent_form.items()
-        if history
-    }
-    return pd.DataFrame.from_dict(rows, orient="index")
 
 
 def fetch_schedule(game_date: date) -> pd.DataFrame:
@@ -85,54 +63,6 @@ def fetch_schedule(game_date: date) -> pd.DataFrame:
     return pd.DataFrame(games, columns=["home_team", "away_team", "status"])
 
 
-def build_features(
-    schedule: pd.DataFrame,
-    state: EloState,
-    form: pd.DataFrame,
-) -> pd.DataFrame:
-    rows = []
-    for game in schedule.itertuples(index=False):
-        home, away = game.home_team, game.away_team
-        home_rating = state.ratings.get(home, INITIAL_RATING)
-        away_rating = state.ratings.get(away, INITIAL_RATING)
-        home_form = form.loc[home] if home in form.index else None
-        away_form = form.loc[away] if away in form.index else None
-        home_advantage = state.advantages.advantage(home)
-        rows.append(
-            {
-                "home_team": home,
-                "away_team": away,
-                "status": game.status,
-                "home_rating_pre": home_rating,
-                "away_rating_pre": away_rating,
-                "home_home_advantage": home_advantage,
-                "away_home_advantage": state.advantages.advantage(away),
-                "home_win_probability": home_win_probability(
-                    home_rating, away_rating, home_advantage
-                ),
-                "home_recent_win_rate": (
-                    home_form["win_rate"] if home_form is not None else 0.5
-                ),
-                "away_recent_win_rate": (
-                    away_form["win_rate"] if away_form is not None else 0.5
-                ),
-                "home_recent_margin": (
-                    home_form["margin"] if home_form is not None else 0.0
-                ),
-                "away_recent_margin": (
-                    away_form["margin"] if away_form is not None else 0.0
-                ),
-                "home_recent_games": (
-                    int(home_form["games"]) if home_form is not None else 0
-                ),
-                "away_recent_games": (
-                    int(away_form["games"]) if away_form is not None else 0
-                ),
-            }
-        )
-    return pd.DataFrame(rows)
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Predict winners and probabilities for upcoming NBA games."
@@ -148,54 +78,43 @@ def main() -> None:
         action="store_true",
         help="Skip refreshing the game history from the NBA API.",
     )
-    parser.add_argument("--model", type=Path, default=DEFAULT_MODEL)
-    parser.add_argument("--state", type=Path, default=DEFAULT_STATE)
     args = parser.parse_args()
 
     game_date = args.date or default_game_date()
 
-    if args.no_update:
-        games = pd.read_csv(OUTPUT_PATH)
-    else:
-        games = update_dataset()
-
-    state = update_elo_state(games, path=args.state)
-    form = build_team_form(state)
+    games = pd.read_csv(OUTPUT_PATH) if args.no_update else update_dataset()
+    _, state = simulate(games)
 
     schedule = fetch_schedule(game_date)
     if schedule.empty:
-        print(f"Keine NBA-Spiele am {game_date:%d.%m.%Y}.")
+        print(f"No NBA games on {game_date:%Y-%m-%d}.")
         return
 
-    matchups = build_features(schedule, state, form)
-
-    model_probabilities = None
-    try:
-        bundle = joblib.load(args.model)
-        model = bundle["model"]
-        model_probabilities = model.predict_proba(matchups[FEATURE_COLUMNS])[:, 1]
-    except Exception as error:
-        print(f"Hinweis: ML-Modell nicht nutzbar ({error}), zeige nur Elo.")
-
-    print(f"\nNBA-Spiele am {game_date:%d.%m.%Y} ({len(matchups)} Spiele):\n")
-    matchup_width = max(
-        len(f"{row.away_team} @ {row.home_team}")
-        for row in matchups.itertuples(index=False)
-    )
-    for index, game in enumerate(matchups.itertuples(index=False)):
-        elo_probability = game.home_win_probability
-        if model_probabilities is not None:
-            probability = float(model_probabilities[index])
-            source = "ML "
-        else:
-            probability = elo_probability
-            source = "Elo"
+    rows = []
+    for game in schedule.itertuples(index=False):
+        home_rating = state.ratings.get(game.home_team, INITIAL_RATING)
+        away_rating = state.ratings.get(game.away_team, INITIAL_RATING)
+        advantage = state.advantages.advantage(game.home_team)
+        probability = home_win_probability(home_rating, away_rating, advantage)
         favorite = game.home_team if probability >= 0.5 else game.away_team
-        matchup = f"{game.away_team} @ {game.home_team}"
+        confidence = max(probability, 1 - probability)
+        rows.append(
+            {
+                "matchup": f"{game.away_team} @ {game.home_team}",
+                "status": game.status,
+                "favorite": favorite,
+                "confidence": confidence,
+                "pick": confidence >= CONFIDENCE_THRESHOLD,
+            }
+        )
+
+    print(f"\nNBA games on {game_date:%Y-%m-%d} ({len(rows)} games):\n")
+    width = max(len(row["matchup"]) for row in rows)
+    for row in rows:
+        flag = "PICK >=67%" if row["pick"] else ""
         print(
-            f"{matchup:<{matchup_width}}  {game.status:<12}"
-            f"{source}: {favorite} {max(probability, 1 - probability):6.1%}"
-            f"  (Elo: {max(elo_probability, 1 - elo_probability):6.1%})"
+            f"{row['matchup']:<{width}}  {row['status']:<12}"
+            f"{row['favorite']} {row['confidence']:6.1%}  {flag}"
         )
 
 
