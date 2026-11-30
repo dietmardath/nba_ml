@@ -29,30 +29,50 @@ installable web app (PWA) for Android.
    probabilities), and the ≥67% backtest summary.
 4. **Gate** (`backtest_picks.py`) — reproducible report: hit rate of
    ≥67% picks per season, calibration by bucket, and the cost of the vig.
-5. **App** (`web/`) — PWA: daily game list with probability bars and quotes,
-   value-bet screen (max 3 picks/day, flat stake), track record with ROI.
+5. **App** (`web/`) — installable PWA: daily game list with calibrated
+   probability bars and best-of bookmaker quotes, a value-bet screen
+   (max 3 picks/day, flat stake), and a track record with ROI that
+   auto-settles against final scores.
+6. **Proxy** (`api/odds.js`) — serverless function that forwards The Odds API
+   so the key never reaches the browser.
 
 A GitHub Action (`.github/workflows/update.yml`) refreshes data and ratings
-every night.
+every night; the app reads `data/ratings.json` straight from this repo.
 
-## Setup
+## Model setup (Python)
 
 ```bash
 pip install -r requirements.txt   # Python 3.10+
 python fetch_nba_games.py --full  # first run: full history
 python update_ratings.py
-```
-
-## Usage
-
-```bash
 python backtest_picks.py --json data/picks_report.json   # the money gate
 python predict_games.py --date 2026-12-02                # terminal preview
 ```
 
-The app needs one external key: The Odds API (free tier) for bookmaker
-quotes. Set it as `ODDS_API_KEY` where the app is deployed — never in the
-frontend code.
+## App: run locally
+
+```bash
+ODDS_API_KEY=<your key> node test-server.mjs
+# open http://localhost:4317
+```
+
+`test-server.mjs` serves `web/` and proxies `/api/odds`. For the schedule it
+serves cached snapshots from `test-data/` when present and fetches+caches
+them from ESPN otherwise, so local development works offline too
+(`test-data/` is git-ignored).
+
+## App: deploy to Vercel (free)
+
+1. Push this repo to GitHub (done).
+2. Sign in at [vercel.com](https://vercel.com) with your GitHub account →
+   **Add New Project** → import `dietmardath/nba_ml`.
+3. Vercel auto-detects the setup (`vercel.json` serves `web/`, `api/odds.js`
+   becomes a serverless function). No build settings needed.
+4. **Settings → Environment Variables** → add `ODDS_API_KEY` with your
+   The Odds API key.
+5. **Deploy.** Every push to `main` goes live automatically.
+6. On your Android phone: open the deployed URL in Chrome → menu →
+   **Add to Home screen**. The app installs and works full-screen.
 
 ## Disclaimer
 
