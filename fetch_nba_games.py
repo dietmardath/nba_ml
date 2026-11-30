@@ -18,6 +18,7 @@ SEASON_TYPES = {
     "Playoffs": "playoffs",
 }
 GAME_COLUMNS = ["date", "home_team", "away_team", "homescore", "awayscore", "type"]
+TEAM_ALIASES = {"LA Clippers": "Los Angeles Clippers"}
 
 
 def season_label(start_year: int) -> str:
@@ -68,8 +69,8 @@ def extract_games(
         games.append(
             {
                 "date": home["GAME_DATE"],
-                "home_team": home["TEAM_NAME"],
-                "away_team": away["TEAM_NAME"],
+                "home_team": TEAM_ALIASES.get(home["TEAM_NAME"], home["TEAM_NAME"]),
+                "away_team": TEAM_ALIASES.get(away["TEAM_NAME"], away["TEAM_NAME"]),
                 "homescore": int(home["PTS"]),
                 "awayscore": int(away["PTS"]),
                 "type": output_season_type,
