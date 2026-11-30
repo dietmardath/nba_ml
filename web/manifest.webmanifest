@@ -1,0 +1,12 @@
+{
+  "name": "NBA Value Picks",
+  "short_name": "NBA Picks",
+  "description": "Elo win probabilities and value bets for NBA moneylines.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#12141f",
+  "theme_color": "#12141f",
+  "icons": [
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
