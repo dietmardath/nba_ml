@@ -1,0 +1,34 @@
+{
+  "threshold": 0.67,
+  "seasons": [
+    {"season": "2014-15", "games": 830, "picks": 411, "hit_rate": 0.7616},
+    {"season": "2015-16", "games": 1316, "picks": 780, "hit_rate": 0.7564},
+    {"season": "2016-17", "games": 1309, "picks": 731, "hit_rate": 0.7059},
+    {"season": "2017-18", "games": 1312, "picks": 738, "hit_rate": 0.729},
+    {"season": "2018-19", "games": 1312, "picks": 742, "hit_rate": 0.7399},
+    {"season": "2019-20", "games": 1137, "picks": 639, "hit_rate": 0.7121},
+    {"season": "2020-21", "games": 1170, "picks": 627, "hit_rate": 0.6954},
+    {"season": "2021-22", "games": 1317, "picks": 760, "hit_rate": 0.7},
+    {"season": "2022-23", "games": 1314, "picks": 639, "hit_rate": 0.6933},
+    {"season": "2023-24", "games": 1312, "picks": 750, "hit_rate": 0.7267},
+    {"season": "2024-25", "games": 1309, "picks": 798, "hit_rate": 0.7268},
+    {"season": "2025-26", "games": 1310, "picks": 768, "hit_rate": 0.75},
+    {"season": "2026-27", "games": 196, "picks": 125, "hit_rate": 0.736}
+  ],
+  "calibration": [
+    {"bucket": "67-70%", "picks": 1132, "actual_hit_rate": 0.644, "avg_model_prob": 0.6847},
+    {"bucket": "70-75%", "picks": 1842, "actual_hit_rate": 0.6558, "avg_model_prob": 0.7247},
+    {"bucket": "75-80%", "picks": 1644, "actual_hit_rate": 0.6776, "avg_model_prob": 0.7743},
+    {"bucket": "80-85%", "picks": 1517, "actual_hit_rate": 0.762, "avg_model_prob": 0.8251},
+    {"bucket": "85-90%", "picks": 1265, "actual_hit_rate": 0.7889, "avg_model_prob": 0.8744},
+    {"bucket": "90%+", "picks": 1108, "actual_hit_rate": 0.8664, "avg_model_prob": 0.931}
+  ],
+  "vig_simulation": {
+    "assumption": "market odds = empirical hit rate / (1 + 4.5% overround), flat 1-unit stakes",
+    "bets": 8508,
+    "hit_rate": 0.7246,
+    "roi": -0.0431,
+    "profit_units": -366.4
+  },
+  "conclusion": "High-confidence picks hit well above the threshold, but at market prices they return roughly minus the vig. Profit requires spotting games where the model's probability exceeds the bookmaker's de-vigged implied probability (value), which the app tracks live."
+}
