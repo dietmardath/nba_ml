@@ -1,69 +1,60 @@
 # nba_ml
 
-Predict NBA game winners with an Elo rating system and a logistic regression model trained on historical results from the [nba_api](https://github.com/swar/nba_api).
+Personal NBA win-probability model and betting-value tracker, packaged as an
+installable web app (PWA) for Android.
+
+## The honest pitch
+
+- The Elo model identifies **high-confidence favorites** well: picks where the
+  model says ≥67% have historically hit at **72–75%** (see
+  `backtest_picks.py`).
+- But high confidence alone is **not** a betting edge: at market prices those
+  picks return roughly **minus the bookmaker's vig (~4–5%)**. See the vig
+  simulation in `backtest_picks.py`.
+- The app therefore focuses on **value**: it compares the model probability
+  against de-vigged bookmaker odds (best quote across books) and only flags a
+  bet when the model's number is meaningfully higher. Every flagged bet is
+  logged with a flat stake so the track record stays honest.
 
 ## How it works
 
-1. **Data collection** (`fetch_nba_games.py`) — downloads regular-season and playoff results from the NBA stats API into `data/nba_season.csv`. Supports incremental updates: rerunning it fetches only games played after the last entry.
-2. **Elo backtest** (`elo_backtest.py`) — replays all games chronologically with an Elo system (1500 start rating, K=20, home advantage of 80 points, 1/3 regression to the mean between seasons, margin-of-victory multiplier). Every game is predicted strictly from pre-game ratings, so the per-season metrics are honest out-of-sample estimates.
-3. **Winner model** (`train_winner_model.py`) — trains a logistic regression (standardized features) on 2015-16 through 2021-22 and validates on 2022-23 and 2023-24. Features: pre-game Elo ratings, Elo win probability, and each team's recent form (win rate, average margin, games played over the last 10 games).
-4. **Prediction** (`predict_games.py`) — refreshes the game history, pulls the schedule for a given date from the NBA scoreboard API, and prints the predicted winner and probability per matchup (ML model when available, Elo otherwise).
+1. **Data** (`fetch_nba_games.py`) — game results from the NBA stats API
+   (free, no key). Incremental: reruns fetch only new games.
+2. **Model** (`elo_backtest.py`) — Elo with per-team home advantage,
+   margin-of-victory scaling, and 1/3 regression to the mean between seasons.
+   Every prediction uses only pre-game information (no leakage).
+3. **Export** (`update_ratings.py`) — replays history and writes
+   `data/ratings.json`: team ratings, recent form, a recalibration table
+   (the raw model is overconfident below ~80%; the app shows calibrated
+   probabilities), and the ≥67% backtest summary.
+4. **Gate** (`backtest_picks.py`) — reproducible report: hit rate of
+   ≥67% picks per season, calibration by bucket, and the cost of the vig.
+5. **App** (`web/`) — PWA: daily game list with probability bars and quotes,
+   value-bet screen (max 3 picks/day, flat stake), track record with ROI.
+
+A GitHub Action (`.github/workflows/update.yml`) refreshes data and ratings
+every night.
 
 ## Setup
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.txt   # Python 3.10+
+python fetch_nba_games.py --full  # first run: full history
+python update_ratings.py
 ```
-
-Requires Python 3.10+.
 
 ## Usage
 
 ```bash
-# 1. Fetch game results (full history on first run, incremental afterwards)
-python fetch_nba_games.py            # add --full to refetch all seasons
-
-# 2. Backtest the Elo system
-python elo_backtest.py --predictions-output data/elo_predictions.csv
-
-# 3. Train and validate the ML winner model
-python train_winner_model.py
-
-# 4. Predict upcoming games (defaults to tomorrow, US Eastern time)
-python predict_games.py                          # refresh data + predict
-python predict_games.py --date 2026-11-05        # specific date
-python predict_games.py --no-update              # skip the data refresh
+python backtest_picks.py --json data/picks_report.json   # the money gate
+python predict_games.py --date 2026-12-02                # terminal preview
 ```
 
-All scripts accept `--input`/`--output`-style flags to override the default paths; see `--help` for details.
+The app needs one external key: The Odds API (free tier) for bookmaker
+quotes. Set it as `ODDS_API_KEY` where the app is deployed — never in the
+frontend code.
 
-## Project layout
+## Disclaimer
 
-| Path | Description |
-|---|---|
-| `fetch_nba_games.py` | Download NBA game results into a CSV |
-| `elo_backtest.py` | Elo simulation and per-season backtest metrics |
-| `train_winner_model.py` | Train the winner classifier, save model + validation metrics |
-| `predict_games.py` | Predict winners for a scheduled game date |
-| `data/nba_season.csv` | Game history (date, teams, scores, game type) |
-| `data/elo_predictions.csv` | Per-game Elo predictions from the backtest |
-| `data/ml_winner_validation.csv` | Per-season validation metrics, ML model vs. Elo |
-| `models/nba_winner_model.joblib` | Trained model + feature list |
-
-## Results
-
-Validation on held-out seasons (home-team win prediction):
-
-| Season | Games | ML accuracy | Elo accuracy | ML Brier | Elo Brier |
-|---|---|---|---|---|---|
-| 2022-23 | 1314 | 63.2% | 62.6% | 0.228 | 0.233 |
-| 2023-24 | 1312 | 64.7% | 64.9% | 0.213 | 0.218 |
-
-The ML model is roughly on par with the plain Elo baseline — a common outcome, since Elo already captures most of the predictive signal in team ratings.
-
-## Notes
-
-- The NBA API is rate-limited and occasionally flaky; the scripts retry with backoff, and a full initial fetch of all seasons takes a few minutes.
-- Predictions are for entertainment/research only, not betting advice.
+Personal research tool. Nothing here is betting advice; past hit rates do not
+guarantee future results; only bet what you can afford to lose.

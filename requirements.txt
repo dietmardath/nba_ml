@@ -1,4 +1,3 @@
 pandas
 nba_api
-scikit-learn
-xgboost
+joblib
