@@ -20,6 +20,13 @@ ELO_POINTS_PER_MARGIN = 30.0
 HOME_ADVANTAGE_PRIOR_GAMES = 40.0
 RECENT_GAMES = 10
 DEFAULT_STATE_PATH = Path(__file__).resolve().parent / "models" / "elo_state.joblib"
+# The NBA stats API renamed "LA Clippers" to "Los Angeles Clippers";
+# without normalization the model would track them as two franchises.
+TEAM_ALIASES = {"LA Clippers": "Los Angeles Clippers"}
+
+
+def normalize_team_name(name: str) -> str:
+    return TEAM_ALIASES.get(name, name)
 
 
 @dataclass
@@ -112,6 +119,8 @@ def replay_games(
         raise ValueError("season_regression must be between 0 and 1")
 
     games = games.copy()
+    games["home_team"] = games["home_team"].map(normalize_team_name)
+    games["away_team"] = games["away_team"].map(normalize_team_name)
     games["date"] = pd.to_datetime(games["date"], errors="raise")
     games["homescore"] = pd.to_numeric(games["homescore"], errors="raise")
     games["awayscore"] = pd.to_numeric(games["awayscore"], errors="raise")
