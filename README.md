@@ -42,7 +42,7 @@ every night; the app reads `data/ratings.json` straight from this repo.
 ## Model setup (Python)
 
 ```bash
-pip install -r requirements.txt   # Python 3.10+
+pip install -r model/requirements.txt   # Python 3.10+
 python fetch_nba_games.py --full  # first run: full history
 python update_ratings.py
 python backtest_picks.py --json data/picks_report.json   # the money gate
@@ -73,6 +73,11 @@ them from ESPN otherwise, so local development works offline too
 5. **Deploy.** Every push to `main` goes live automatically.
 6. On your Android phone: open the deployed URL in Chrome → menu →
    **Add to Home screen**. The app installs and works full-screen.
+
+> Note: `requirements.txt` lives in `model/` on purpose. A Python dependency
+> manifest at the repo root makes Vercel auto-detect a Python web app and
+> demand an entrypoint — the Python scripts here only run locally and in the
+> nightly GitHub Action, so the manifest stays out of Vercel's sight.
 
 ## Disclaimer
 
