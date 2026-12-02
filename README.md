@@ -33,8 +33,8 @@ installable web app (PWA) for Android.
    probability bars and best-of bookmaker quotes, a value-bet screen
    (max 3 picks/day, flat stake), and a track record with ROI that
    auto-settles against final scores.
-6. **Proxy** (`web/api/odds.js`) — serverless function that forwards The Odds
-   API so the key never reaches the browser.
+6. **Proxy** (`api/odds.js`) — serverless function that forwards The Odds API
+   so the key never reaches the browser.
 
 A GitHub Action (`.github/workflows/update.yml`) refreshes data and ratings
 every night; the app reads `data/ratings.json` straight from this repo.
@@ -42,7 +42,7 @@ every night; the app reads `data/ratings.json` straight from this repo.
 ## Model setup (Python)
 
 ```bash
-pip install -r model/requirements.txt   # Python 3.10+
+pip install pandas nba_api joblib numpy   # Python 3.10+ (no requirements.txt on purpose)
 python fetch_nba_games.py --full  # first run: full history
 python update_ratings.py
 python backtest_picks.py --json data/picks_report.json   # the money gate
@@ -63,31 +63,21 @@ them from ESPN otherwise, so local development works offline too
 
 ## App: deploy to Vercel (free)
 
-The deployable app lives entirely in `web/` — including its API function at
-`web/api/odds.js`. The Python model files stay outside Vercel's view.
-
-1. Push this repo to GitHub (done).
-2. Sign in at [vercel.com](https://vercel.com) with your GitHub account →
+1. Sign in at [vercel.com](https://vercel.com) with your GitHub account →
    **Add New Project** → import `dietmardath/nba_ml`.
-3. In the project configuration, set **Root Directory** to `web`. Vercel then
-   serves the folder as a static site and turns `web/api/odds.js` into the
-   `/api/odds` function automatically. No build command, no framework, no
-   output-directory overrides — defaults only.
-4. **Settings → Environment Variables** → add `ODDS_API_KEY` with your
+2. **Do not change any build settings** — no root directory, no framework,
+   no build command overrides. `vercel.json` pins static output (`web/`)
+   and disables framework auto-detection so Vercel ignores the Python model
+   files. `api/odds.js` becomes the `/api/odds` function automatically.
+3. **Settings → Environment Variables** → add `ODDS_API_KEY` with your
    The Odds API key.
-5. **Deploy.** Every push to `main` goes live automatically.
-6. On your Android phone: open the deployed URL in Chrome → menu →
+4. **Deploy.** Every push to `main` goes live automatically.
+5. On your Android phone: open the deployed URL in Chrome → menu →
    **Add to Home screen**. The app installs and works full-screen.
 
-> If you already created the project without a root directory: **Settings →
-> General → Root Directory** → set it to `web` → Save, then trigger a **new**
-> deployment (a fresh build of the latest commit — not "Redeploy" on an old
-> one).
-
-> Note: the Python files (`*.py`, `model/requirements.txt`) deliberately stay
-> outside `web/`. They only run locally and in the nightly GitHub Action, and
-> keeping them out of the Vercel root directory stops it from trying to build
-> them.
+> One project per repo. If you accidentally create a second Vercel project
+> linked to the same GitHub repo, delete it — duplicate projects double-build
+> every push and it's easy to check the wrong one's logs.
 
 ## Disclaimer
 
