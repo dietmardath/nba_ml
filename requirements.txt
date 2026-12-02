@@ -1,3 +1,0 @@
-pandas
-nba_api
-joblib
