@@ -1,2 +1,0 @@
-pandas
-nba_api
