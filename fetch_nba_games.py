@@ -2,96 +2,106 @@ from __future__ import annotations
 
 import argparse
 import time
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
-from nba_api.stats.endpoints import leaguegamefinder
-
+import requests
 
 ROOT = Path(__file__).resolve().parent
 OUTPUT_PATH = ROOT / "data" / "nba_season.csv"
-FIRST_SEASON_START = 2014
 START_DATE = date(2015, 1, 1)
-SEASON_TYPES = {
-    "Regular Season": "regular",
-    "Playoffs": "playoffs",
-}
+
 GAME_COLUMNS = ["date", "home_team", "away_team", "homescore", "awayscore", "type"]
+
+# ESPN uses "LA Clippers"; the rest of the pipeline uses canonical NBA names.
 TEAM_ALIASES = {"LA Clippers": "Los Angeles Clippers"}
 
-
-def season_label(start_year: int) -> str:
-    return f"{start_year}-{str(start_year + 1)[-2:]}"
-
-
-def season_start(day: date) -> int:
-    return day.year if day.month >= 10 else day.year - 1
-
-
-def first_season_to_fetch(today: date) -> int:
-    return today.year if today.month >= 10 else today.year - 1
+ESPN_SCOREBOARD = (
+    "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard"
+)
+SEASON_TYPE_BY_SLUG = {
+    "regular-season": "regular",
+    "post-season": "playoffs",
+}
+HEADERS = {"User-Agent": "Mozilla/5.0 (nba_ml personal research tool)"}
 
 
-def fetch_season_games(season: str, season_type: str) -> pd.DataFrame:
+def normalize_team_name(name: str) -> str:
+    return TEAM_ALIASES.get(name, name)
+
+
+def fetch_day(day: date) -> list[dict[str, object]]:
+    """Fetch final scores for one day from the ESPN scoreboard API."""
     for attempt in range(3):
         try:
-            return leaguegamefinder.LeagueGameFinder(
-                season_nullable=season,
-                season_type_nullable=season_type,
-                league_id_nullable="00",
-                timeout=60,
-            ).get_data_frames()[0]
+            r = requests.get(
+                ESPN_SCOREBOARD,
+                params={"dates": day.strftime("%Y%m%d")},
+                headers=HEADERS,
+                timeout=30,
+            )
+            r.raise_for_status()
+            events = r.json().get("events", [])
+            break
         except Exception:
             if attempt == 2:
                 raise
             time.sleep(2 ** (attempt + 1))
+    else:
+        raise RuntimeError(f"ESPN scoreboard unreachable for {day}")
 
-    raise RuntimeError("NBA game data could not be fetched")
-
-
-def extract_games(
-    rows: pd.DataFrame, output_season_type: str, start: date, end: date
-) -> list[dict[str, object]]:
     games = []
-    rows = rows[rows["GAME_DATE"].between(start.isoformat(), end.isoformat())]
-    for _, game_rows in rows.groupby("GAME_ID"):
-        home_rows = game_rows[game_rows["MATCHUP"].str.contains(" vs. ", regex=False)]
-        away_rows = game_rows[game_rows["MATCHUP"].str.contains(" @ ", regex=False)]
-        if home_rows.empty or away_rows.empty:
+    for event in events:
+        game_type = SEASON_TYPE_BY_SLUG.get(event.get("season", {}).get("slug", ""))
+        if game_type is None:
+            continue
+        competition = event["competitions"][0]
+        status = competition.get("status", {}).get("type", {})
+        if status.get("state") != "post" or not status.get("completed", False):
             continue
 
-        home = home_rows.iloc[0]
-        away = away_rows.iloc[0]
-        if pd.isna(home["PTS"]) or pd.isna(away["PTS"]):
+        home = away = None
+        for competitor in competition.get("competitors", []):
+            if competitor.get("homeAway") == "home":
+                home = competitor
+            elif competitor.get("homeAway") == "away":
+                away = competitor
+        if home is None or away is None:
+            continue
+        try:
+            home_score = int(home["score"])
+            away_score = int(away["score"])
+        except (KeyError, TypeError, ValueError):
             continue
 
         games.append(
             {
-                "date": home["GAME_DATE"],
-                "home_team": TEAM_ALIASES.get(home["TEAM_NAME"], home["TEAM_NAME"]),
-                "away_team": TEAM_ALIASES.get(away["TEAM_NAME"], away["TEAM_NAME"]),
-                "homescore": int(home["PTS"]),
-                "awayscore": int(away["PTS"]),
-                "type": output_season_type,
+                "date": day.isoformat(),
+                "home_team": normalize_team_name(home["team"]["displayName"]),
+                "away_team": normalize_team_name(away["team"]["displayName"]),
+                "homescore": home_score,
+                "awayscore": away_score,
+                "type": game_type,
             }
         )
     return games
 
 
-def fetch_games(
-    first_season_start: int, last_season_start: int, start: date, end: date
-) -> pd.DataFrame:
-    games = []
-    for season_start_year in range(first_season_start, last_season_start + 1):
-        season = season_label(season_start_year)
-        for api_season_type, output_season_type in SEASON_TYPES.items():
-            print(f"Fetching {season} {api_season_type}...")
-            rows = fetch_season_games(season, api_season_type)
-            if not rows.empty:
-                games.extend(extract_games(rows, output_season_type, start, end))
-            time.sleep(0.6)
+def daterange(start: date, end: date):
+    day = start
+    while day <= end:
+        yield day
+        day += timedelta(days=1)
 
+
+def fetch_games(start: date, end: date, progress: bool = False) -> pd.DataFrame:
+    games: list[dict[str, object]] = []
+    for i, day in enumerate(daterange(start, end)):
+        if progress and i % 100 == 0:
+            print(f"  ...{day} ({i + 1} days)")
+        games.extend(fetch_day(day))
+        time.sleep(0.25)  # be polite to the public API
     return pd.DataFrame(games, columns=GAME_COLUMNS)
 
 
@@ -104,13 +114,12 @@ def update_dataset(path: Path = OUTPUT_PATH, full: bool = False) -> pd.DataFrame
             existing["homescore"] = existing["homescore"].astype(int)
             existing["awayscore"] = existing["awayscore"].astype(int)
 
-    if existing is None or existing.empty:
-        fetch_from_season = FIRST_SEASON_START
-    else:
-        last_played = pd.to_datetime(existing["date"]).max().date()
-        fetch_from_season = season_start(last_played)
+    start = START_DATE if existing is None or existing.empty else pd.to_datetime(
+        existing["date"]
+    ).max().date()
 
-    fresh = fetch_games(fetch_from_season, first_season_to_fetch(today), START_DATE, today)
+    print(f"Fetching games from {start} to {today}...")
+    fresh = fetch_games(start, today, progress=full)
     combined = (
         fresh
         if existing is None or existing.empty
@@ -127,12 +136,14 @@ def update_dataset(path: Path = OUTPUT_PATH, full: bool = False) -> pd.DataFrame
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Fetch NBA game results into a CSV.")
+    parser = argparse.ArgumentParser(
+        description="Fetch NBA game results (ESPN scoreboard API, no key needed)."
+    )
     parser.add_argument("--output", type=Path, default=OUTPUT_PATH)
     parser.add_argument(
         "--full",
         action="store_true",
-        help="Refetch all seasons instead of only updating from the latest games.",
+        help="Refetch all days since 2015-01-01 instead of incrementally updating.",
     )
     args = parser.parse_args()
     update_dataset(args.output, full=args.full)
