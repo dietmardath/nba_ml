@@ -14,7 +14,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install dependencies
-        run: pip install pandas nba_api joblib numpy
+        run: pip install pandas numpy joblib requests
       - name: Fetch latest results and rebuild ratings
         run: |
           python fetch_nba_games.py
