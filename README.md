@@ -18,8 +18,9 @@ installable web app (PWA) for Android.
 
 ## How it works
 
-1. **Data** (`fetch_nba_games.py`) — game results from the NBA stats API
-   (free, no key). Incremental: reruns fetch only new games.
+1. **Data** (`fetch_nba_games.py`) — game results from the public ESPN
+   scoreboard API (no key; works from CI, unlike stats.nba.com). Incremental:
+   reruns fetch only new days.
 2. **Model** (`elo_backtest.py`) — Elo with per-team home advantage,
    margin-of-victory scaling, and 1/3 regression to the mean between seasons.
    Every prediction uses only pre-game information (no leakage).
@@ -42,12 +43,15 @@ every night; the app reads `data/ratings.json` straight from this repo.
 ## Model setup (Python)
 
 ```bash
-pip install pandas nba_api joblib numpy   # Python 3.10+ (no requirements.txt on purpose)
-python fetch_nba_games.py --full  # first run: full history
+pip install pandas numpy joblib requests   # Python 3.10+ (no requirements.txt on purpose)
+python fetch_nba_games.py --full  # first run: full history (~30 min)
 python update_ratings.py
 python backtest_picks.py --json data/picks_report.json   # the money gate
-python predict_games.py --date 2026-12-02                # terminal preview
 ```
+
+`predict_games.py` (terminal preview of today's games) additionally needs
+`pip install nba_api` and works only from networks that stats.nba.com doesn't
+block (e.g. your home connection).
 
 ## App: run locally
 
