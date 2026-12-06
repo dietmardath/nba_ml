@@ -335,7 +335,11 @@ async function settleBets() {
   const open = bets.filter((b) => b.status === "open" && b.date < todayET());
   const dates = [...new Set(open.map((b) => b.date))];
   for (const d of dates) {
-    if (!scoreCache[d]) {
+    // Refetch when there is no cache OR the cached day still has games
+    // without a winner (fetched while in progress) — otherwise bets on
+    // finished games would stay open forever.
+    const stale = !scoreCache[d] || scoreCache[d].some((s) => !s.winner);
+    if (stale) {
       try {
         const res = await fetch(ESPN_URL(d.replaceAll("-", "")));
         const data = await res.json();
@@ -348,7 +352,9 @@ async function settleBets() {
             winner: winner ? winner.team.displayName : null,
           };
         });
-      } catch { continue; }
+      } catch {
+        if (!scoreCache[d]) continue;
+      }
     }
     for (const b of open.filter((x) => x.date === d)) {
       const g = scoreCache[d].find((s) => s.away === b.away && s.home === b.home);
