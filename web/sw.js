@@ -1,4 +1,4 @@
-const CACHE = "nba-picks-v1";
+const CACHE = "nba-picks-v2";
 const SHELL = ["/", "/styles.css", "/app.js", "/manifest.webmanifest", "/icons/icon.svg"];
 
 self.addEventListener("install", (e) => {
