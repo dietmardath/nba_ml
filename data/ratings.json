@@ -1,25 +1,25 @@
 {
-  "generated_at": "2027-01-01T16:16:08.526967+00:00",
+  "generated_at": "2027-01-02T14:58:41.636718+00:00",
   "season": "2026-27",
   "confidence_threshold": 0.67,
   "initial_rating": 1500.0,
   "teams": {
     "Boston Celtics": {
-      "elo": 1802.2,
-      "home_advantage": 48.1,
+      "elo": 1806.7,
+      "home_advantage": 47.6,
       "recent": {
         "games": 10,
         "win_rate": 1.0,
-        "avg_margin": 15.2
+        "avg_margin": 15.6
       }
     },
     "San Antonio Spurs": {
-      "elo": 1799.0,
-      "home_advantage": 85.5,
+      "elo": 1803.5,
+      "home_advantage": 84.4,
       "recent": {
         "games": 10,
         "win_rate": 0.9,
-        "avg_margin": 12.4
+        "avg_margin": 13.9
       }
     },
     "Los Angeles Lakers": {
@@ -31,13 +31,22 @@
         "avg_margin": 2.6
       }
     },
-    "Houston Rockets": {
-      "elo": 1623.2,
-      "home_advantage": 91.0,
+    "Dallas Mavericks": {
+      "elo": 1633.4,
+      "home_advantage": 85.3,
       "recent": {
         "games": 10,
-        "win_rate": 0.4,
-        "avg_margin": 2.7
+        "win_rate": 0.9,
+        "avg_margin": 12.3
+      }
+    },
+    "Detroit Pistons": {
+      "elo": 1618.1,
+      "home_advantage": 84.2,
+      "recent": {
+        "games": 10,
+        "win_rate": 0.6,
+        "avg_margin": 2.4
       }
     },
     "Oklahoma City Thunder": {
@@ -58,31 +67,22 @@
         "avg_margin": -0.5
       }
     },
-    "Dallas Mavericks": {
-      "elo": 1603.6,
-      "home_advantage": 85.9,
-      "recent": {
-        "games": 10,
-        "win_rate": 0.8,
-        "avg_margin": 10.6
-      }
-    },
-    "Detroit Pistons": {
-      "elo": 1601.3,
-      "home_advantage": 83.2,
-      "recent": {
-        "games": 10,
-        "win_rate": 0.5,
-        "avg_margin": -0.5
-      }
-    },
     "Denver Nuggets": {
       "elo": 1598.2,
-      "home_advantage": 119.0,
+      "home_advantage": 119.1,
       "recent": {
         "games": 10,
         "win_rate": 0.7,
         "avg_margin": 9.6
+      }
+    },
+    "Houston Rockets": {
+      "elo": 1593.3,
+      "home_advantage": 90.3,
+      "recent": {
+        "games": 10,
+        "win_rate": 0.3,
+        "avg_margin": 0.3
       }
     },
     "Atlanta Hawks": {
@@ -94,18 +94,9 @@
         "avg_margin": -0.1
       }
     },
-    "Orlando Magic": {
-      "elo": 1555.0,
-      "home_advantage": 61.8,
-      "recent": {
-        "games": 10,
-        "win_rate": 0.6,
-        "avg_margin": 6.1
-      }
-    },
     "Charlotte Hornets": {
       "elo": 1550.2,
-      "home_advantage": 62.5,
+      "home_advantage": 62.6,
       "recent": {
         "games": 10,
         "win_rate": 0.8,
@@ -114,16 +105,34 @@
     },
     "Phoenix Suns": {
       "elo": 1547.1,
-      "home_advantage": 77.6,
+      "home_advantage": 77.7,
       "recent": {
         "games": 10,
         "win_rate": 0.8,
         "avg_margin": 4.2
       }
     },
+    "Orlando Magic": {
+      "elo": 1538.2,
+      "home_advantage": 62.5,
+      "recent": {
+        "games": 10,
+        "win_rate": 0.5,
+        "avg_margin": 1.4
+      }
+    },
+    "Philadelphia 76ers": {
+      "elo": 1534.3,
+      "home_advantage": 73.1,
+      "recent": {
+        "games": 10,
+        "win_rate": 0.5,
+        "avg_margin": -1.2
+      }
+    },
     "New York Knicks": {
       "elo": 1526.2,
-      "home_advantage": 55.0,
+      "home_advantage": 55.1,
       "recent": {
         "games": 10,
         "win_rate": 0.4,
@@ -139,18 +148,9 @@
         "avg_margin": 5.0
       }
     },
-    "Philadelphia 76ers": {
-      "elo": 1523.4,
-      "home_advantage": 73.8,
-      "recent": {
-        "games": 10,
-        "win_rate": 0.4,
-        "avg_margin": -4.1
-      }
-    },
     "Miami Heat": {
       "elo": 1519.4,
-      "home_advantage": 74.9,
+      "home_advantage": 75.0,
       "recent": {
         "games": 10,
         "win_rate": 0.4,
@@ -159,7 +159,7 @@
     },
     "Cleveland Cavaliers": {
       "elo": 1504.2,
-      "home_advantage": 75.3,
+      "home_advantage": 75.4,
       "recent": {
         "games": 10,
         "win_rate": 0.6,
@@ -168,7 +168,7 @@
     },
     "Portland Trail Blazers": {
       "elo": 1488.9,
-      "home_advantage": 112.6,
+      "home_advantage": 112.7,
       "recent": {
         "games": 10,
         "win_rate": 0.3,
@@ -186,7 +186,7 @@
     },
     "Indiana Pacers": {
       "elo": 1474.3,
-      "home_advantage": 105.4,
+      "home_advantage": 105.5,
       "recent": {
         "games": 10,
         "win_rate": 0.6,
@@ -194,12 +194,12 @@
       }
     },
     "Toronto Raptors": {
-      "elo": 1440.0,
-      "home_advantage": 77.3,
+      "elo": 1454.0,
+      "home_advantage": 79.1,
       "recent": {
         "games": 10,
-        "win_rate": 0.4,
-        "avg_margin": -5.3
+        "win_rate": 0.5,
+        "avg_margin": -1.2
       }
     },
     "Brooklyn Nets": {
@@ -221,30 +221,30 @@
       }
     },
     "Washington Wizards": {
-      "elo": 1308.7,
-      "home_advantage": 86.8,
+      "elo": 1304.2,
+      "home_advantage": 85.8,
       "recent": {
         "games": 10,
         "win_rate": 0.3,
-        "avg_margin": -7.0
+        "avg_margin": -8.3
       }
     },
     "Utah Jazz": {
-      "elo": 1295.5,
-      "home_advantage": 122.2,
+      "elo": 1290.9,
+      "home_advantage": 121.3,
       "recent": {
         "games": 10,
-        "win_rate": 0.3,
-        "avg_margin": -6.1
+        "win_rate": 0.2,
+        "avg_margin": -7.6
       }
     },
     "Los Angeles Clippers": {
-      "elo": 1292.4,
-      "home_advantage": 78.1,
+      "elo": 1278.4,
+      "home_advantage": 80.1,
       "recent": {
         "games": 10,
         "win_rate": 0.1,
-        "avg_margin": -11.8
+        "avg_margin": -14.8
       }
     },
     "New Orleans Pelicans": {
@@ -257,12 +257,12 @@
       }
     },
     "Milwaukee Bucks": {
-      "elo": 1215.5,
-      "home_advantage": 100.1,
+      "elo": 1204.7,
+      "home_advantage": 99.3,
       "recent": {
         "games": 10,
         "win_rate": 0.0,
-        "avg_margin": -15.3
+        "avg_margin": -13.2
       }
     },
     "Sacramento Kings": {
@@ -308,8 +308,8 @@
         0.65,
         0.7
       ],
-      "games": 1925,
-      "actual_win_rate": 0.6327,
+      "games": 1927,
+      "actual_win_rate": 0.6326,
       "avg_model_prob": 0.6747
     },
     {
@@ -326,8 +326,8 @@
         0.75,
         0.8
       ],
-      "games": 1676,
-      "actual_win_rate": 0.676,
+      "games": 1678,
+      "actual_win_rate": 0.6764,
       "avg_model_prob": 0.7744
     },
     {
@@ -353,15 +353,15 @@
         0.9,
         1.0
       ],
-      "games": 1143,
-      "actual_win_rate": 0.8644,
-      "avg_model_prob": 0.931
+      "games": 1145,
+      "actual_win_rate": 0.8646,
+      "avg_model_prob": 0.9309
     }
   ],
   "backtest_picks": {
     "threshold": 0.67,
-    "total_picks": 8711,
-    "overall_hit_rate": 0.7233,
+    "total_picks": 8716,
+    "overall_hit_rate": 0.7235,
     "by_season": [
       {
         "season": "2014-15",
@@ -437,9 +437,9 @@
       },
       {
         "season": "2026-27",
-        "games": 506,
-        "picks": 328,
-        "hit_rate": 0.6951
+        "games": 512,
+        "picks": 333,
+        "hit_rate": 0.6997
       }
     ]
   }
